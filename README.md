@@ -16,3 +16,5 @@ The prototype uses 15 minutes for both report freshness and hold duration. These
 ## Development
 
 Built for [Winter Hacks](https://www.wemakedevs.org/aws/winter). ChatGPT and Codex assisted with planning, implementation and tests.
+
+Use Node.js 24. Run `npm ci` followed by `npm run check` to compile the TypeScript and run the tests. No AWS credentials are needed.
