@@ -1,0 +1,18 @@
+Transform: AWS::Serverless-2016-10-31
+Description: RaatSetu local shift API
+Resources:
+  ShiftApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: dist/lambda/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Timeout: 15
+      MemorySize: 256
+      Events:
+        Routes:
+          Type: HttpApi
+          Properties:
+            Path: /api/{proxy+}
+            Method: ANY
