@@ -1,20 +1,22 @@
 # RaatSetu
 
-Two winter outreach teams see the last three places at Neem Hall. Both need room for three people. Which team can leave?
+Four vans arrive in Delhi with 12 people looking for shelter. The latest reports cover only seven. Which shelter should the outreach desk call first?
 
-RaatSetu is a local simulation of the handoff between an outreach team and a shelter desk. Every shelter, report and travel time is fictional. Do not use it to arrange real accommodation.
+RaatSetu helps the desk check stale reports and reserve beds for whole groups without double-booking.
 
-## A shift to test
+## Quick start
 
-1. Both teams see three free places at Neem. A closer shelter has an old report, so it needs a call first.
-2. Team A holds the three places. Team B tries the same destination from its earlier view.
-3. Only one hold can succeed. Team B should see why and choose whether to take three of the four places at Gulmohar.
-4. At Neem, the desk checks in Team A. Held places drop from three to zero and arrivals rise to three. Free places stay at zero.
+Requires [Node.js 24](https://nodejs.org/).
 
-The prototype uses 15 minutes for both report freshness and hold duration. These are simulation settings, not shelter policy.
+```sh
+git clone https://github.com/parthvijay123/Amazon-Winter-Hacks.git raatsetu
+cd raatsetu
+npm ci
+npm run preview
+```
 
-## Development
+Open [RaatSetu](http://127.0.0.1:4173/) and select **Plan winter rush** → **Simulate call · confirm 5**. With the same 12 beds, assigning vans in arrival order to the nearest available shelter places **9 people**. Planning all four together places **12**.
 
-Built for [Winter Hacks](https://www.wemakedevs.org/aws/winter). ChatGPT and Codex assisted with planning, implementation and tests.
+The preview runs in memory. In AWS SAM mode, a Lambda function saves all four reservations in one DynamoDB Local transaction.
 
-Use Node.js 24. Run `npm ci` followed by `npm run check` to compile the TypeScript and run the tests. No AWS credentials are needed.
+Shelter locations and historical reports come from the [Delhi Urban Shelter Improvement Board](https://www.delhishelterboard.in/occupancy-report/). The demo simulates calls and bed availability.
