@@ -1,0 +1,82 @@
+.planner {
+  padding: 0 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-top: 18px;
+}
+.planner[open] {
+  padding-bottom: 18px;
+}
+.planner summary {
+  color: var(--green);
+  font-size: 18px;
+  padding: 16px 0;
+  font-weight: 650;
+  cursor: pointer;
+}
+.sizes,
+.plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 16px 0;
+}
+.sizes label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sizes select {
+  display: block;
+  font: inherit;
+  font-size: 16px;
+  margin-top: 5px;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #a7bbb4;
+  color: var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px;
+}
+.plans section {
+  padding: 14px 16px;
+  background: var(--paper);
+  border-radius: 10px;
+}
+.plans h4 {
+  margin: 0 0 8px;
+}
+.plans p {
+  color: var(--ink);
+}
+.plans p + p {
+  margin-top: 6px;
+}
+.plans b {
+  display: inline-block;
+  width: 28px;
+  text-align: center;
+  background: #ffffffbf;
+  border-radius: 6px;
+  margin-right: 6px;
+}
+.plans .fit {
+  background: #e5f1e9;
+}
+.plans .no-fit {
+  background: #fff4da;
+}
+.planner .decision {
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+@media (max-width: 660px) {
+  .plans {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .planner {
+    padding-inline: 14px;
+  }
+}

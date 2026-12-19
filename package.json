@@ -7,7 +7,10 @@
     "test": "tsc && node --test dist/tests/*.test.js",
     "check": "npm test && node scripts/build.mjs",
     "seed": "tsc && node dist/scripts/seed.js",
-    "api": "npm run build && sam build && sam local start-api --docker-network raatsetu --port 3000"
+    "start": "npm run build && node dist/scripts/serve.js",
+    "api": "npm run build && sam build && sam local start-api --docker-network raatsetu --port 3000",
+    "web": "node dist/scripts/serve.js --sam",
+    "preview": "npm run build && node dist/scripts/serve.js --preview"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
