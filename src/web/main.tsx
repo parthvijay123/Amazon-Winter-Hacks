@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Building2,
@@ -9,6 +10,7 @@ import {
   PhoneCall,
   Plus,
   RefreshCw,
+  Snowflake,
   Users,
 } from "lucide-react";
 import { ShiftMetrics } from "./Metrics.js";
@@ -18,6 +20,7 @@ import { Activity } from "./Activity.js";
 import { createRoot } from "react-dom/client";
 import { Banner, GroupSize } from "./Banner.js";
 import { useEffect, useState } from "react";
+import { hasActiveVans } from "../domain/rush.js";
 import { availability, statusAt } from "../domain/shift.js";
 import { Desk, Ticket } from "./Handoff.js";
 import { shiftLink, useShift, type CommandTrace } from "./useShift.js";
@@ -30,8 +33,10 @@ function Notice({ session, sites }: { session: Session; sites: Sites }) {
   const { pending, error, busy, offline, shift, refresh, attemptedSite } = session;
   if (busy)
     return (
-      <p className="notice" role="status">
-        {shift ? "Checking the shift…" : "Opening the shift… The first local startup may take a minute."}
+      <p className={shift ? "shift-busy" : "notice"} role="status">
+        {shift
+          ? "Checking the shift…"
+          : "Opening the shift… The first local startup may take a minute."}
       </p>
     );
   if (pending || offline)
@@ -53,6 +58,8 @@ function Notice({ session, sites }: { session: Session; sites: Sites }) {
     outdated_report:
       "The shift changed while you were checking. Review the latest counts and confirm again.",
     places_committed: "This total would remove places already held or occupied. Review the count.",
+    outdated_plan: "The shelter counts changed. No new beds were held. Review the updated plan.",
+    vans_assigned: "This shift already has a convoy. Check incoming groups.",
     invalid_capacity: "That total exceeds the places allocated to this shift.",
     team_assigned: "This team already has an assignment. Check the current details below.",
     inactive: "This hold has expired or was already closed. Check the current totals.",
@@ -64,7 +71,9 @@ function Notice({ session, sites }: { session: Session; sites: Sites }) {
   if (!error && shift) return null;
   return (
     <p role="status" className="notice">
-      {error ? (messages[error] ?? "Request rejected. Refresh and review the shift.") : "Opening shift…"}
+      {error
+        ? (messages[error] ?? "Request rejected. Refresh and review the shift.")
+        : "Opening shift…"}
     </p>
   );
 }
@@ -91,7 +100,8 @@ function ShelterList({ sites, count, session }: { sites: Sites; count: number; s
       </div>
       {sites.map((site) => {
         const stale = site.reason === "verify";
-        const Building = site.id === "motia" ? Building2 : site.id === "fatehpuri" ? Landmark : Hotel;
+        const Building =
+          site.id === "motia" ? Building2 : site.id === "fatehpuri" ? Landmark : Hotel;
         const age = Math.floor((session.now - site.reportedAt) / 60000);
         return (
           <article key={site.id} className="site">
@@ -108,7 +118,13 @@ function ShelterList({ sites, count, session }: { sites: Sites; count: number; s
             <span className="age">{age ? age + " min ago" : "Just now"}</span>
             <span className={"state " + (site.reason ?? "")}>
               {stale ? <PhoneCall /> : site.reason ? <Users /> : <CircleCheck />}
-              {stale ? "Call to verify" : site.reason ? (site.free ? "Too few" : "Full") : "Verified"}
+              {stale
+                ? "Call to verify"
+                : site.reason
+                  ? site.free
+                    ? "Too few"
+                    : "Full"
+                  : "Verified"}
             </span>
             {site.reason ? (
               stale ? (
@@ -144,13 +160,25 @@ function ShelterList({ sites, count, session }: { sites: Sites; count: number; s
   );
 }
 
-function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) => void }) {
+function Simulation({
+  planning,
+  onTrace,
+}: {
+  planning: boolean;
+  onTrace: (trace: CommandTrace | undefined) => void;
+}) {
   const session = useShift(onTrace);
   const { role, shift, busy, now, pending, offline, select, start, refresh } = session;
   const [sizes, setSizes] = useState({ A: 3, B: 3 });
   const count = role === "desk" ? 1 : sizes[role];
   const sites = shift ? availability(shift, count, now) : [];
   const locked = busy || !!pending;
+  const rush = planning && role === "desk";
+  const dispatched = shift && hasActiveVans(shift, now);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    document.getElementById("simulation-title")?.focus({ preventScroll: true });
+  }, [rush]);
   const previous = shift?.holds.findLast((h) => h.team === role);
   const status = previous && statusAt(previous, now);
   const ticket = previous && (status === "held" || status === "arrived") ? previous : undefined;
@@ -159,18 +187,27 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
   const includesStale = sites.some((s) => s.reason === "verify" && s.openingPlaces >= count);
   return (
     <main>
-      <div className="page-title">
+      <div className="page-title dispatch-title">
         <div>
-          <h1>Shelter dispatch</h1>
-          <p>Delhi simulation · Two outreach teams and one desk share the same shelters. No real bookings.</p>
+          <h1 id="simulation-title" tabIndex={-1}>
+            {rush ? "Winter rush" : "Shelter dispatch"}
+          </h1>
+          <p>
+            {rush
+              ? "Delhi simulation · You run the night desk when several groups need shelter at once."
+              : "Delhi simulation · Help one group here, or choose Winter rush to coordinate several groups at once."}
+          </p>
         </div>
         <div className="actions">
-          <button disabled={locked || !shift} onClick={refresh}>
+          <button
+            disabled={locked || !shift}
+            aria-label="Refresh"
+            title="Refresh shelter counts"
+            onClick={refresh}
+          >
             <RefreshCw />
-            Refresh
           </button>
           <button
-            className="dark"
             disabled={locked}
             onClick={() => {
               setSizes({ A: 3, B: 3 });
@@ -180,17 +217,42 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
             <Plus />
             New shift
           </button>
+          {rush ? (
+            <button
+              onClick={() => {
+                location.hash = "simulation";
+              }}
+            >
+              <ArrowLeft /> Back to desk
+            </button>
+          ) : (
+            <button
+              className="primary"
+              disabled={locked || !shift || offline}
+              onClick={() => {
+                if (role !== "desk") select("desk");
+                location.hash = "winter-rush";
+              }}
+            >
+              <Snowflake /> {dispatched ? "View winter rush" : "Plan winter rush"}
+            </button>
+          )}
         </div>
       </div>
-      {shift && <ShiftMetrics sites={sites} />}
+      {shift && !rush && <ShiftMetrics sites={sites} />}
       <Notice session={session} sites={sites} />
       {shift && (
         <>
-          <div className="workspace">
+          <div className="workspace" hidden={rush}>
             <div className="setup sheet">
               <nav aria-label="Simulation role">
                 {(["A", "B", "desk"] as const).map((r) => (
-                  <button key={r} disabled={locked} aria-pressed={r === role} onClick={() => select(r)}>
+                  <button
+                    key={r}
+                    disabled={locked}
+                    aria-pressed={r === role}
+                    onClick={() => select(r)}
+                  >
                     {r === "desk" ? "Desk" : "Team " + r}
                   </button>
                 ))}
@@ -198,7 +260,10 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
               {role === "desk" ? (
                 <div>
                   <h2>Arrival desk</h2>
-                  <p>Check in groups or update shelter counts.</p>
+                  <p>
+                    Match a reference to check in a group, or select a shelter below to update its
+                    count.
+                  </p>
                 </div>
               ) : ticket ? (
                 <div>
@@ -226,7 +291,7 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
                     </fieldset>
                   </div>
                   <p role="status">
-                    Each team helps one group.{" "}
+                    Choose a shelter below.{" "}
                     {matches
                       ? matches +
                         (matches === 1 ? " shelter fits" : " shelters fit") +
@@ -237,12 +302,12 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
                   </p>
                 </div>
               )}
-              {!locked && (
+              <div className="team-link">
                 <a target="_blank" rel="noopener" href={shiftLink(shift.id, other)}>
-                  Open Team {other}
-                  <ArrowUpRight />
+                  Open Team {other} <ArrowUpRight />
                 </a>
-              )}
+                <p>Try the same beds in a second tab.</p>
+              </div>
             </div>
             <ShiftMap
               key={shift.id + role + count + (ticket?.id ?? "")}
@@ -255,7 +320,7 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
             aria-label="Shift controls"
           >
             {role === "desk" ? (
-              <Desk key={shift.id} session={session} sites={sites} />
+              <Desk planning={rush} key={shift.id} session={session} sites={sites} />
             ) : ticket ? (
               <Ticket session={session} hold={ticket} sites={sites} />
             ) : (
@@ -269,7 +334,7 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
               </>
             )}
           </fieldset>
-          <Activity shift={shift} expanded={role === "desk"} />
+          <Activity shift={shift} expanded={false} />
         </>
       )}
     </main>
@@ -279,11 +344,15 @@ function Simulation({ onTrace }: { onTrace: (trace: CommandTrace | undefined) =>
 function App() {
   const [trace, setTrace] = useState<CommandTrace>();
   const [historical, setHistorical] = useState(location.hash === "#history");
+  const [planning, setPlanning] = useState(location.hash === "#winter-rush");
   const [started, setStarted] = useState(!historical);
   useEffect(() => {
     function sync() {
       const historyMode = location.hash === "#history";
-      if (!historyMode) setStarted(true);
+      if (!historyMode) {
+        setStarted(true);
+        setPlanning(location.hash === "#winter-rush");
+      }
       setHistorical(historyMode);
     }
     window.addEventListener("hashchange", sync);
@@ -295,12 +364,12 @@ function App() {
         historical={historical}
         trace={trace}
         switchMode={(next) => {
-          location.hash = next ? "history" : "simulation";
+          location.hash = next ? "history" : historical && planning ? "winter-rush" : "simulation";
         }}
       />
       {started && (
         <div hidden={historical}>
-          <Simulation onTrace={setTrace} />
+          <Simulation planning={planning} onTrace={setTrace} />
         </div>
       )}
       {historical && <History />}

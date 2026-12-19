@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execute } from "../src/domain/commands.js";
-import { planRush } from "../src/domain/rush.js";
+import { groupByShelter, planRush } from "../src/domain/rush.js";
 import { startShift } from "../src/domain/shift.js";
 import { MemoryStore } from "../src/store/memory.js";
 
@@ -22,6 +22,26 @@ test("a simulated call unlocks five places and the joint plan avoids fragmenting
   assert.equal(after.call, undefined);
   assert.deepEqual(after.plan.destinations, ["yamuna", "fatehpuri", "fatehpuri", "motia"]);
   assert.equal(planRush(fresh, sizes, now + 900_000).plan.people, 0);
+});
+
+test("nearest-first strands the last group with one and two beds at different shelters", () => {
+  const result = planRush(fresh, sizes, now);
+  assert.deepEqual(result.nearestDestinations, ["fatehpuri", "motia", "yamuna", null]);
+  assert.deepEqual(result.plan.destinations, ["yamuna", "fatehpuri", "fatehpuri", "motia"]);
+  const before = planRush(initial, sizes, now);
+  assert.deepEqual(before.nearestDestinations, ["yamuna", "motia", null, null]);
+});
+
+test("shelter breakdown keeps each van intact as an old report is confirmed", () => {
+  const before = groupByShelter(sizes, planRush(initial, sizes, now).plan.destinations);
+  assert.deepEqual(before.get(null), [{ van: 3, people: 2 }, { van: 4, people: 3 }]);
+  assert.equal(before.has("fatehpuri"), false);
+
+  const after = groupByShelter(sizes, planRush(fresh, sizes, now).plan.destinations);
+  assert.deepEqual(after.get("fatehpuri"), [{ van: 2, people: 3 }, { van: 3, people: 2 }]);
+  assert.deepEqual(after.get("yamuna"), [{ van: 1, people: 4 }]);
+  assert.deepEqual(after.get("motia"), [{ van: 4, people: 3 }]);
+  assert.equal(after.has(null), false);
 });
 
 test("prioritize the report with the highest marginal gain, even at a farther site", () => {
@@ -72,6 +92,10 @@ test("exact planner matches exhaustive search for all 625 four-van queues", () =
       const used = queue.reduce((sum, n, i) => sum + (plan.destinations[i] === site.id ? n : 0), 0);
       assert.ok(used <= site.openingPlaces);
     }
+    const grouped = groupByShelter(queue, plan.destinations);
+    const placed = [...grouped].flatMap(([id, vans]) => id === null ? [] : vans);
+    assert.equal(placed.reduce((sum, van) => sum + van.people, 0), plan.people);
+    assert.equal(new Set(placed.map(group => group.van)).size, plan.groups);
     if (inOrder === total) fits.inOrder++;
     if (largestFirst === total) fits.largestFirst++;
     if (plan.people === total) fits.exact++;

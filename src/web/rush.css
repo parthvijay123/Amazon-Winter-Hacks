@@ -1,0 +1,595 @@
+.shift-busy {
+  position: fixed;
+  z-index: 5;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 9px;
+  color: white;
+  background: #162d25;
+  pointer-events: none;
+  animation: show-status 0.1s 0.35s backwards;
+}
+@keyframes show-status {
+  from {
+    opacity: 0;
+  }
+}
+.workspace[hidden] {
+  display: none;
+}
+#simulation-title:focus {
+  outline: none;
+}
+.dispatch-title .actions button {
+  min-height: 42px;
+}
+.dispatch-title button[aria-label="Refresh"] {
+  width: 42px;
+  padding: 0;
+}
+.dispatch-title .primary {
+  padding-inline: 19px;
+  font-size: 14px;
+}
+.team-link {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.team-link p {
+  margin-top: 4px;
+}
+.rush {
+  container-type: inline-size;
+}
+.rush-progress {
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+}
+.rush-progress ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rush-progress li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.rush-progress li + li:before {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: var(--line);
+  margin-right: 5px;
+}
+.rush-progress span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  border-radius: 50%;
+  background: #f0f3f1;
+}
+.rush-progress li[aria-current] {
+  color: var(--green);
+  font-weight: 650;
+}
+.rush-progress li[aria-current] span {
+  color: white;
+  background: var(--green);
+}
+.rush-progress .done span {
+  background: #def4e9;
+  color: var(--green);
+}
+.demand {
+  margin: 20px 0 14px;
+}
+.demand h2 {
+  font-size: clamp(20px, 2vw, 25px);
+}
+.rush-counts summary {
+  font-size: 13px;
+  font-weight: 580;
+  color: var(--green);
+  cursor: pointer;
+  padding: 8px 0;
+}
+.rush-counts {
+  border-top: 1px solid var(--line);
+  padding-block: 7px;
+}
+.rush-counts h3 {
+  margin-top: 10px;
+}
+.edit-vans {
+  margin: 10px 0;
+}
+.rush-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rush-head {
+  flex-wrap: wrap;
+}
+.rush-head a {
+  text-decoration: none;
+  color: var(--green);
+}
+.rush-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  margin: 8px 0 18px;
+}
+.team-counts {
+  margin: 7px 0 18px;
+  color: var(--ink);
+}
+.rush .actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.rush .actions button {
+  min-height: 33px;
+  padding: 5px 9px;
+}
+.rush .actions svg {
+  width: 16px;
+  height: 16px;
+}
+.rush-grid h3 {
+  font-size: 16px;
+}
+.van-hint {
+  margin: 6px 0 12px;
+}
+.rush-result {
+  background: var(--paper);
+  padding: 14px;
+  border-radius: 10px;
+}
+.rush-result > p {
+  margin-top: 7px;
+}
+.rush-grid table {
+  table-layout: fixed;
+  font-size: 13px;
+}
+.rush-grid :is(th, td) {
+  text-align: left;
+  padding: 8px 5px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.rush-grid thead {
+  background: transparent;
+  color: var(--muted);
+}
+.rush-grid thead th {
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.van-routes thead th:nth-child(-n + 2) {
+  width: 18%;
+}
+.van-routes button {
+  min-height: 32px;
+  box-shadow: none;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+.van-routes .following {
+  background: #eff8f3;
+}
+.van-routes button[aria-pressed="true"],
+.van-routes button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.van-routes tfoot > tr > * {
+  border-top: 1px solid var(--line);
+  font-weight: 650;
+  padding-top: 12px;
+}
+.van-routes .unplaced {
+  color: #905609;
+}
+.van-routes .proposed,
+.fit-choice {
+  color: var(--green);
+  font-weight: 640;
+}
+.fit-table small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.fit-table td {
+  font-size: 12px;
+}
+.bed-strip {
+  display: flex;
+  gap: 3px;
+  margin: 4px 0;
+}
+.bed-strip i {
+  width: 15px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid #929f98;
+  background: white;
+}
+.bed-strip .planned {
+  background: var(--green);
+  border-color: var(--green);
+}
+.rush .bed-key {
+  font-size: 12px;
+}
+.rush-math {
+  border-top: 1px solid var(--line);
+  margin-top: 0;
+  padding: 13px 0;
+  font-size: 13px;
+}
+.rush-math summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: 600;
+}
+.rush-math p {
+  margin-top: 8px;
+}
+.rush-math h3 {
+  font-size: 15px;
+  margin: 16px 0 6px;
+}
+.rush-math strong {
+  color: var(--ink);
+}
+.coverage {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 8em 1fr 4.5em;
+  gap: 10px;
+  font-size: 13px;
+  padding: 7px 0;
+  font-variant-numeric: tabular-nums;
+}
+.coverage span:nth-child(2),
+.coverage i {
+  display: block;
+  border-radius: 3px;
+  background: #e4e9e6;
+  height: 10px;
+}
+.coverage i {
+  background: #889991;
+}
+.coverage strong {
+  text-align: right;
+}
+.coverage:last-of-type i {
+  background: var(--green);
+}
+.coverage:last-of-type strong,
+.coverage:last-of-type {
+  color: var(--green);
+  font-weight: 650;
+}
+.rush-next {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #fff9ef;
+  border: 1px solid #f2e3c8;
+}
+.rush-next p {
+  color: #4f574f;
+}
+.rush-next.ready {
+  background: #eff8f3;
+  border-color: #cfe8da;
+}
+.rush-progress + .rush-next {
+  margin-block: 18px;
+}
+.rush-next button {
+  min-height: 44px;
+}
+
+.dispatch-title > div:first-child {
+  max-width: 660px;
+}
+.van-lineup {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(152px, 1fr));
+  padding: 0;
+  margin: 0 0 20px;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.van-lineup li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 16px;
+  font-size: 13px;
+}
+.van-lineup li + li {
+  border-left: 1px solid var(--line);
+}
+.van-lineup svg {
+  color: var(--green);
+}
+.van-lineup strong,
+.van-lineup select {
+  margin-left: auto;
+}
+.van-lineup select {
+  padding: 4px;
+}
+.rush-status {
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  margin: 0 0 13px;
+}
+.rush-status p {
+  margin: 0;
+  color: var(--green);
+}
+.rush-status svg {
+  vertical-align: text-bottom;
+}
+.rush-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.distribution {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.distribution ul {
+  margin: 7px 0 0;
+  list-style: none;
+  padding: 0;
+}
+.distribution li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 10px;
+  gap: 14px;
+}
+.distribution li + li,
+.distribution > p {
+  border-top: 1px solid var(--line);
+}
+.distribution small,
+.rush-next small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.distribution strong {
+  font-weight: 600;
+}
+.shelter-load {
+  text-align: right;
+  color: var(--green);
+}
+.unverified {
+  font-size: 13px;
+  font-weight: 550;
+  color: #905609;
+}
+.distribution > p {
+  padding-top: 10px;
+}
+.rush-overview .rush-next {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+.rush-next h3 {
+  margin-bottom: 10px;
+}
+.rush-next p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.rush-next p + p {
+  margin-top: 9px;
+}
+.rush-next strong {
+  color: var(--ink);
+}
+.rush-next > div {
+  flex: 1;
+}
+.rush-next button {
+  margin-top: 18px;
+}
+.rush-next small {
+  text-align: center;
+  margin-top: 8px;
+}
+@container (max-width: 805px) {
+  .rush-overview {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .rush-overview .rush-next:not(.ready) {
+    order: -1;
+  }
+  .distribution,
+  .rush-overview .rush-next {
+    padding: 14px;
+  }
+  .van-lineup li {
+    padding: 10px;
+    gap: 5px;
+  }
+}
+@container (max-width: 640px) {
+  .van-lineup {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 15px;
+  }
+  .van-lineup li:nth-child(odd) {
+    border-left: 0;
+  }
+  .van-lineup li:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .van-lineup li {
+    font-size: 12px;
+  }
+  .rush-next p {
+    font-size: 13px;
+  }
+}
+@container (max-width: 335px) {
+  .van-lineup svg {
+    display: none;
+  }
+}
+@media (max-width: 830px) {
+  .dispatch-title {
+    flex-wrap: wrap;
+  }
+  .dispatch-title .actions {
+    gap: 7px;
+  }
+  .dispatch-title .actions button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 520px) {
+  .dispatch-title .actions {
+    width: 100%;
+  }
+  .dispatch-title .actions button:last-child {
+    flex: 1;
+    font-size: 13px;
+  }
+  .rush-counts button.edit-count {
+    white-space: normal;
+    text-align: left;
+  }
+  .rush-counts :is(th, td) {
+    padding: 9px 4px;
+    font-size: 12px;
+  }
+}
+@container (max-width: 540px) {
+  .rush-progress ol {
+    width: 100%;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .rush-progress li {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .rush-progress span {
+    height: 20px;
+    width: 20px;
+  }
+  .rush-progress li + li:before {
+    display: none;
+  }
+  .rush-next {
+    padding: 13px;
+  }
+  .rush .actions button,
+  .van-routes button {
+    min-height: 38px;
+  }
+  .demand {
+    margin: 14px 0;
+    gap: 5px;
+  }
+}
+@container (max-width: 810px) {
+  .rush-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .rush-result {
+    padding: 14px;
+  }
+  .coverage {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .rush-next button {
+    width: 100%;
+  }
+}
+
+@container (max-width: 405px) {
+  .rush-grid :is(th, td) {
+    font-size: 12px;
+    padding: 7px 3px;
+  }
+  .van-routes thead th:nth-child(-n + 2) {
+    width: 20%;
+  }
+  .van-routes button {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .rush-result {
+    padding: 10px;
+  }
+  .bed-strip i {
+    width: 11px;
+  }
+}
+
+@container (max-width: 332px) {
+  .rush-progress li {
+    font-size: 11px;
+  }
+  .rush-progress li span {
+    width: 17px;
+    height: 17px;
+  }
+  .van-routes button {
+    min-width: 38px;
+  }
+  .rush .actions {
+    gap: 5px;
+  }
+  .rush .edit-vans button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 360px) {
+  .dispatch-title .actions button {
+    padding-inline: 7px;
+  }
+  .dispatch-title .actions button.primary svg {
+    display: none;
+  }
+}

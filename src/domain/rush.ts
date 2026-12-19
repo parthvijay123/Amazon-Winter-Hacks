@@ -28,7 +28,7 @@ function better(a: Plan, b: Plan) {
 }
 
 // Each suffix depends only on the seats remaining, regardless of how we got here.
-function solve(sizes: number[], sites: Site[]) {
+function assignGroups(sizes: number[], sites: Site[]) {
   const memo = new Map<string, Plan>();
   function visit(index: number, free: number[]): Plan {
     const size = sizes[index];
@@ -67,35 +67,50 @@ function solve(sizes: number[], sites: Site[]) {
 function nearest(sizes: number[], sites: Site[]) {
   const free = sites.map((s) => s.free);
   let placed = 0;
-  for (const size of sizes) {
+  const destinations = sizes.map((size) => {
     const index = free.findIndex((n) => n >= size);
-    if (index < 0) continue;
+    if (index < 0) return null;
     free[index] = free[index]! - size;
     placed += size;
-  }
-  return placed;
+    return sites[index]!.id;
+  });
+  return { placed, destinations };
 }
 
 export function planRush(shift: Shift, sizes: number[], now: number) {
   if (!validQueue(sizes)) throw new RangeError("Expected 2–6 groups of 1–12 people");
   const sites = availability(shift, 1, now);
   const fresh = sites.filter((s) => !s.reason);
-  const plan = solve(sizes, fresh);
+  const plan = assignGroups(sizes, fresh);
   const total = sizes.reduce((sum, n) => sum + n, 0);
   let call: { site: Site; gain: number } | undefined;
   for (const site of sites) {
     if (site.reason !== "verify" || site.free <= 0 || plan.people === total) continue;
-    const gain = solve(sizes, [...fresh, site]).people - plan.people;
+    const gain = assignGroups(sizes, [...fresh, site]).people - plan.people;
     if (gain > (call?.gain ?? 0)) call = { site, gain };
   }
+  const inOrder = nearest(sizes, fresh);
   return {
     plan,
+    sites,
     total,
     call,
-    inOrder: nearest(sizes, fresh),
+    inOrder: inOrder.placed,
+    nearestDestinations: inOrder.destinations,
     largestFirst: nearest(
       [...sizes].sort((a, b) => b - a),
       fresh,
-    ),
+    ).placed,
   };
+}
+
+// A shelter can take several vans, but a van cannot be split between shelters.
+export function groupByShelter(sizes: number[], destinations: Plan["destinations"]) {
+  const groups = new Map<string | null, { van: number; people: number }[]>();
+  destinations.forEach((id, index) => {
+    const assigned = groups.get(id) ?? [];
+    assigned.push({ van: index + 1, people: sizes[index]! });
+    groups.set(id, assigned);
+  });
+  return groups;
 }

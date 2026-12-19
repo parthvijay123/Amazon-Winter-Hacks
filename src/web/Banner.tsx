@@ -44,27 +44,37 @@ export function Banner({
         <CircleHelp />
       </button>
       <dialog ref={help} aria-labelledby="help-title">
-        <button className="square" aria-label="Close instructions" onClick={() => help.current?.close()}>
+        <button
+          className="square"
+          aria-label="Close instructions"
+          onClick={() => help.current?.close()}
+        >
           <X />
         </button>
         <h2 id="help-title">How to use RaatSetu</h2>
-        <h3>Simulation</h3>
+        <h3>Plan winter rush</h3>
         <p>
-          Open Team B in another tab before Team A holds three places at Motia Khan. Try the same hold in
-          Team B. Choose an alternative and use Desk to check the teams in.
+          Four vans arrive at once, each carrying one group. The desk needs 12 beds but can verify
+          only seven. Simulate a call to Fatehpuri to check its old report, then review which groups
+          go together before you reserve the beds.
+        </p>
+        <h3>Try two teams</h3>
+        <p>
+          Each team helps one group. Open Team B in another tab before Team A holds three beds at
+          Motia Khan. Try the same hold in Team B, then choose an alternative.
         </p>
         <p>
-          Pick a shelter at the desk to update its count after a simulated call. Reports and holds each
-          last 15 minutes. New shift starts a separate scenario.
+          Use <strong>Desk</strong> to check groups in or update a shelter count. Reports and holds
+          last 15 minutes. New shift starts a separate simulation.
         </p>
         <p>
-          Select a pin to see the estimated road distance from Naya Bazaar and the shelter’s DUSIB
-          record. Routes are for this exercise only. Timings, reports and holds are simulated.
+          Select a map pin for the route from Naya Bazaar. Travel times, calls and reservations are
+          simulated.
         </p>
         <h3>Historical data</h3>
         <p>
-          Choose a night and a group size to explore Delhi’s published occupancy figures. These records
-          cannot confirm availability or make reservations.
+          Choose a night and a group size to explore Delhi’s published occupancy figures. These
+          records cannot confirm availability or make reservations.
         </p>
         {!historical && (
           <details className="trace">
@@ -87,13 +97,21 @@ export function Banner({
 export function GroupSize({ count, change }: { count: number; change: (size: number) => void }) {
   return (
     <div className="stepper">
-      <button aria-label="Decrease group size" disabled={count === 1} onClick={() => change(count - 1)}>
+      <button
+        aria-label="Decrease group size"
+        disabled={count === 1}
+        onClick={() => change(count - 1)}
+      >
         <Minus />
       </button>
       <strong aria-live="polite">
         {count} {count === 1 ? "person" : "people"}
       </strong>
-      <button aria-label="Increase group size" disabled={count === 12} onClick={() => change(count + 1)}>
+      <button
+        aria-label="Increase group size"
+        disabled={count === 12}
+        onClick={() => change(count + 1)}
+      >
         <Plus />
       </button>
     </div>

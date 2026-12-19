@@ -1,5 +1,7 @@
+import { Rush } from "./Rush.js";
 import { Planner } from "./Planner.js";
 import { Capacity } from "./Capacity.js";
+import { hasActiveVans } from "../domain/rush.js";
 import { statusAt } from "../domain/shift.js";
 import type { Hold, availability } from "../domain/shift.js";
 import type { useShift } from "./useShift.js";
@@ -12,17 +14,32 @@ function countdown(expiresAt: number, now: number) {
   return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
 
-export function Desk({ session, sites }: { session: Session; sites: Sites }) {
+export function Desk({
+  session,
+  sites,
+  planning,
+}: {
+  session: Session;
+  sites: Sites;
+  planning: boolean;
+}) {
   const { now, shift, submit } = session;
-  const queue = shift?.holds.filter((h) => statusAt(h, now) === "held") ?? [];
+  if (!shift) return null;
+  const queue = shift.holds.filter((h) => statusAt(h, now) === "held");
+  const showArrivals = !planning || hasActiveVans(shift, now);
   return (
     <>
-      <section className="panel">
+      <div hidden={!planning}>
+        <Rush shift={shift} session={session} />
+      </div>
+      <section className="panel" hidden={!showArrivals}>
         <h2>Incoming groups</h2>
-        <p>Match the team’s reference before checking in the whole group.</p>
+        <p>Match the reference before checking in the whole group.</p>
         <section className="sheet">
           {queue.length === 0 && (
-            <p className="row">No teams on the way. Refresh to check for new holds.</p>
+            <p className="row">
+              No groups on the way. A new hold will appear here after you refresh.
+            </p>
           )}
           {queue.map((h) => (
             <div className="row" key={h.id}>
@@ -63,10 +80,19 @@ export function Desk({ session, sites }: { session: Session; sites: Sites }) {
           ))}
         </section>
       </section>
-      <section className="panel">
-        <Capacity key={shift?.version} session={session} sites={sites} />
-      </section>
-      {shift && <Planner shift={shift} now={now} />}
+      {planning ? (
+        <details className="rush-counts">
+          <summary>Review or update shelter counts</summary>
+          <Capacity key={shift.version} session={session} sites={sites} />
+        </details>
+      ) : (
+        <>
+          <section className="panel">
+            <Capacity key={shift.version} session={session} sites={sites} />
+          </section>
+          <Planner shift={shift} now={now} />
+        </>
+      )}
     </>
   );
 }
@@ -87,7 +113,9 @@ export function Ticket({ session, hold, sites }: { session: Session; hold: Hold;
         <span>
           Desk reference <code>{hold.id}</code>
         </span>
-        {travelling && <strong aria-live="off">{countdown(hold.expiresAt, session.now)} left</strong>}
+        {travelling && (
+          <strong aria-live="off">{countdown(hold.expiresAt, session.now)} left</strong>
+        )}
       </div>
       {travelling && (
         <>
