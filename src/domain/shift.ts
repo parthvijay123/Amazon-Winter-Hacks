@@ -8,6 +8,7 @@ export interface Shelter {
   travelMinutes: number;
   reportedAt: number;
   openingPlaces: number;
+  confirmedPlaces?: number;
 }
 
 export interface Hold {
@@ -32,9 +33,9 @@ export function startShift(id: string, now: number): Shift {
     version: 0,
     holds: [],
     shelters: [
-      { id: "peepal", name: "Peepal Hall", travelMinutes: 4, reportedAt: now - 38 * minute, openingPlaces: 5 },
-      { id: "neem", name: "Neem Hall", travelMinutes: 7, reportedAt: now - 2 * minute, openingPlaces: 3 },
-      { id: "gulmohar", name: "Gulmohar Hall", travelMinutes: 11, reportedAt: now - 4 * minute, openingPlaces: 4 }
+      { id: "fatehpuri", name: "Fatehpuri", travelMinutes: 4, reportedAt: now - 38 * minute, openingPlaces: 5 },
+      { id: "motia", name: "Motia Khan", travelMinutes: 7, reportedAt: now - 2 * minute, openingPlaces: 3 },
+      { id: "yamuna", name: "Yamuna Bazar", travelMinutes: 11, reportedAt: now - 4 * minute, openingPlaces: 4 }
     ]
   };
 }
@@ -58,11 +59,12 @@ export function availability(shift: Shift, people: number, now: number) {
       if (status === "arrived") arrived += hold.people;
     }
 
-    const free = site.openingPlaces - held - arrived;
+    const usable = site.confirmedPlaces ?? site.openingPlaces;
+    const free = usable - held - arrived;
     const age = now - site.reportedAt;
     const stale = age < 0 || age >= reportLifetime;
     const reason = stale ? "verify" : free < people ? "insufficient" : null;
-    return { ...site, free, held, arrived, reason };
+    return { ...site, usable, free, held, arrived, reason };
   });
 
   return sites.sort((a, b) =>

@@ -9,22 +9,22 @@ const shift = startShift("night", now);
 test("keep the group together and show why the closest report is blocked", () => {
   const options = (size: number) => availability(shift, size, now)
     .filter(site => !site.reason).map(site => site.id);
-  assert.deepEqual(options(3), ["neem", "gulmohar"]);
-  assert.deepEqual(options(4), ["gulmohar"]);
+  assert.deepEqual(options(3), ["motia", "yamuna"]);
+  assert.deepEqual(options(4), ["yamuna"]);
   assert.deepEqual(options(5), []);
-  assert.equal(availability(shift, 3, now).find(s => s.id === "peepal")?.reason, "verify");
+  assert.equal(availability(shift, 3, now).find(s => s.id === "fatehpuri")?.reason, "verify");
 });
 
 test("a report stops qualifying exactly at 15 minutes", () => {
   const reason = (age: number) => availability(shift, 3, now + age - 120_000)
-    .find(s => s.id === "neem")?.reason;
+    .find(s => s.id === "motia")?.reason;
   assert.equal(reason(899_999), null);
   assert.equal(reason(900_000), "verify");
 });
 
 test("ties use a stable site ID, independent of seed order", () => {
-  const shelters = shift.shelters.map(site => ({ ...site, travelMinutes: 5 }));
-  assert.equal(availability({ ...shift, shelters }, 3, now)[0]?.id, "gulmohar");
+  const shelters = shift.shelters.map(site => ({ ...site, travelMinutes: 5 })).reverse();
+  assert.equal(availability({ ...shift, shelters }, 3, now)[0]?.id, "motia");
 });
 
 test("invalid sizes fail, oversized groups get no match", () => {
@@ -36,8 +36,8 @@ test("invalid sizes fail, oversized groups get no match", () => {
 
 test("arrival converts a hold without spending capacity twice", () => {
   const totals = (status: Hold["status"], time: number) => {
-    const hold = { id: "h1", shelterId: "neem", team: "A", people: 3, expiresAt: now + 1, status };
-    const site = availability({ ...shift, holds: [hold] }, 3, time).find(s => s.id === "neem");
+    const hold = { id: "h1", shelterId: "motia", team: "A", people: 3, expiresAt: now + 1, status };
+    const site = availability({ ...shift, holds: [hold] }, 3, time).find(s => s.id === "motia");
     assert.ok(site);
     return [site.free, site.held, site.arrived];
   };
