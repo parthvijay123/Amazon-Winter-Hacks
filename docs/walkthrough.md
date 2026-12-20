@@ -10,7 +10,7 @@ Use a new shift for each scenario. The preview and SAM versions support the same
 2. Copy the full address, including the shift ID and desk role, into a second tab. Expand **Review or update shelter counts** and select **Fatehpuri**, choose four usable places and confirm.
 3. Return to the first tab without refreshing it and select **Hold all 12 places**. The first tab still shows the old plan when you click.
 4. The server refuses the outdated approval. The desk receives the new count and shows no incoming vans. In SAM mode the command log shows `outdated_plan`. The failed dispatch adds no shift version or dispatch record.
-5. Expand **Review or update shelter counts** and restore five usable places in the first tab and review the destinations. Hold all 12. Check the four references in **Dispatch record** against the incoming list. Check in one van, refresh and compare the issued record with the current list.
+5. Expand **Review or update shelter counts** and restore five usable places in the first tab and review the destinations. Hold all 12. Compare the van numbers, shelters and group sizes in **Dispatch record** with the incoming list. Check in Van 1 and release Van 2. Refresh and open **Dispatch record** again. The four original destinations stay fixed. Five people are on the way, four are checked in and three have no hold. **Original JSON** downloads the assignments as issued.
 
 The request ID in **? → Run details** changes with the next command. Capture the rejected request before correcting the count. The [HTTP replay](../scripts/handoff.mjs) also exercises outdated approval, a successful retry and the original record after arrival and release.
 
@@ -18,10 +18,10 @@ The request ID in **? → Run details** changes with the next command. Capture t
 
 1. In **Team A**, keep the group size at three. Choose **Open Team B** below the group size before placing a hold. Both tabs should show three free at Motia Khan. Fatehpuri is closer, but its report is 38 minutes old.
 2. Hold the three places at Motia Khan in Team A. Without refreshing Team B, try the same hold there. Team B gets a conflict. Choose **Hold 3** at Yamuna Bazar in Team B. The server never changes the destination automatically.
-3. Select **Desk**. Match Team A’s reference and check in the group. Motia Khan changes from three held to three arrived. Free places stay at zero.
+3. Select **Desk**. Find Team A at Motia Khan, confirm the group size and check them in. Motia Khan changes from three held to three arrived. Free places stay at zero.
 4. In Team B, release the hold. Refresh the desk to see all four places free at Yamuna Bazar.
 
-After a hold, click the **?** button in the simulation header and expand **Run details** to see the mode, request ID, result and shift version. In SAM mode, match the ID to the Lambda log in the API terminal.
+After a hold, click the **?** button in the simulation header and expand **Run details** to see the mode, request ID and result. In SAM mode, match the ID to the Lambda log in the API terminal.
 
 The views update on actions, role changes and **Refresh**. Other tabs keep their previous snapshot until refreshed.
 

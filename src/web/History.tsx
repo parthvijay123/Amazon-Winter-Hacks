@@ -73,11 +73,8 @@ export function History() {
               {day.fit} <span>of {day.listed} shelters</span>
             </h2>
             <p>
-              The {date} reports show at least{" "}
-              <strong>
-                {size} unused {places} each
-              </strong>
-              .
+              On {date}, the overnight count at each was at least{" "}
+              <strong>{size} {places} below capacity</strong>.
             </p>
             <p className="excluded">
               {day.tooSmall} too small · {day.missing} missing reports · {day.flagged} flagged
@@ -85,7 +82,7 @@ export function History() {
           </div>
         </section>
         <section className="sheet graph">
-          <h2>Shelters with space for {group}</h2>
+          <h2>Shelters at least {size} {places} below capacity</h2>
           <p>Select a night to see its figures. Current availability is unknown.</p>
           <div className="bars">
             {summary.map((row, i) => (
@@ -94,7 +91,7 @@ export function History() {
                 onClick={() => select(i)}
                 key={i}
                 aria-label={
-                  dateLabel(nights[i]!.date) + ", " + row.fit + " shelters with space for " + group
+                  dateLabel(nights[i]!.date) + ", " + row.fit + " shelters at least " + size + " " + places + " below capacity"
                 }
               >
                 <strong>{row.fit}</strong>

@@ -31,6 +31,11 @@ type Sites = ReturnType<typeof availability>;
 
 function Notice({ session, sites }: { session: Session; sites: Sites }) {
   const { pending, error, busy, offline, shift, refresh, attemptedSite } = session;
+  useEffect(() => {
+    if (!busy && (pending || offline || error)) {
+      document.getElementById("shift-notice")?.scrollIntoView({ block: "nearest" });
+    }
+  }, [busy, pending, offline, error]);
   if (busy)
     return (
       <p className={shift ? "shift-busy" : "notice"} role="status">
@@ -41,7 +46,7 @@ function Notice({ session, sites }: { session: Session; sites: Sites }) {
     );
   if (pending || offline)
     return (
-      <div className="notice alert" role="alert">
+      <div id="shift-notice" className="notice alert" role="alert">
         {pending
           ? "The outcome is unknown. Retry the same request before making another choice."
           : "Couldn’t reach the shift. Check the local service and try again."}
@@ -70,7 +75,7 @@ function Notice({ session, sites }: { session: Session; sites: Sites }) {
   };
   if (!error && shift) return null;
   return (
-    <p role="status" className="notice">
+    <p id="shift-notice" role="status" className="notice">
       {error
         ? (messages[error] ?? "Request rejected. Refresh and review the shift.")
         : "Opening shift…"}
@@ -170,6 +175,7 @@ function Simulation({
   const session = useShift(onTrace);
   const { role, shift, busy, now, pending, offline, select, start, refresh } = session;
   const [sizes, setSizes] = useState({ A: 3, B: 3 });
+  useEffect(() => setSizes({ A: 3, B: 3 }), [shift?.id]);
   const count = role === "desk" ? 1 : sizes[role];
   const sites = shift ? availability(shift, count, now) : [];
   const locked = busy || !!pending;
@@ -185,7 +191,11 @@ function Simulation({
   const other = role === "A" ? "B" : "A";
   const matches = sites.filter((s) => !s.reason).length;
   const verified = sites.reduce((sum, site) => sum + (site.reason === "verify" ? 0 : site.free), 0);
-  const includesStale = sites.some((s) => s.reason === "verify" && s.openingPlaces >= count);
+  const largest = Math.max(0, ...sites.map((s) => s.openingPlaces));
+  const canRecheck = sites.some(
+    (s) => s.openingPlaces - s.held - s.arrived >= count &&
+      (s.reason === "verify" || s.usable < s.openingPlaces),
+  );
   return (
     <main>
       <div className="page-title dispatch-title">
@@ -196,7 +206,7 @@ function Simulation({
           <p>
             {rush
               ? "Delhi simulation · You run the night desk when several groups need shelter at once."
-              : "Delhi simulation · Help one group here, or choose Winter rush to coordinate several groups at once."}
+              : "Delhi winter simulation · Find beds for one group with an outreach team, or plan for several vans at the desk."}
           </p>
         </div>
         <div className="actions">
@@ -210,10 +220,7 @@ function Simulation({
           </button>
           <button
             disabled={locked}
-            onClick={() => {
-              setSizes({ A: 3, B: 3 });
-              void start();
-            }}
+            onClick={() => void start()}
           >
             <Plus />
             New shift
@@ -262,16 +269,15 @@ function Simulation({
                 <div>
                   <h2>Arrival desk</h2>
                   <p>
-                    Match a reference to check in a group, or select a shelter below to update its
-                    count.
+                    Check in a group when it arrives, or update a shelter’s bed count.
                   </p>
                 </div>
               ) : ticket ? (
                 <div>
                   <h2>{ticket.status === "held" ? "On the way" : "Checked in"}</h2>
                   <p>
-                    {ticket.people} at {sites.find((s) => s.id === ticket.shelterId)?.name} ·{" "}
-                    {ticket.id.toUpperCase()}
+                    {ticket.people} {ticket.people === 1 ? "person" : "people"} at{" "}
+                    {sites.find((s) => s.id === ticket.shelterId)?.name}
                   </p>
                 </div>
               ) : (
@@ -297,14 +303,14 @@ function Simulation({
                         matches +
                         (matches === 1 ? " shelter fits" : " shelters fit") +
                         " the whole group."
-                      : verified >= count
-                        ? verified +
-                          " free beds across shelters, but no shelter has room for all " +
-                          count +
-                          ". Keep the group together and ask the desk to recheck."
-                        : includesStale
-                          ? "No verified match. Ask the desk to verify a count."
-                          : "No verified match for this group size."}
+                      : count > largest
+                        ? `The largest shelter here takes ${largest}. Ask the desk to find another shelter for all ${count} together.`
+                        : (verified >= count
+                            ? `${verified} free beds, but no shelter has ${count} together. `
+                            : "No confirmed match yet. ") +
+                          (canRecheck
+                            ? "Open Desk to recheck the shelter counts."
+                            : "Ask the desk to find another shelter for the whole group.")}
                   </p>
                 </div>
               )}

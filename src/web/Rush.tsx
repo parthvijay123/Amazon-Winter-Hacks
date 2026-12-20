@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Check, Download, PhoneCall, Plus, Minus, Pencil, BusFront } from "lucide-react";
+import { Check, PhoneCall, Plus, Minus, Pencil, BusFront } from "lucide-react";
+import { DispatchRecord } from "./DispatchRecord.js";
 import { hasActiveVans } from "../domain/rush.js";
 import { statusAt } from "../domain/shift.js";
+import { dispatchCounts } from "../domain/dispatchRecord.js";
 import { Distribution, RouteReason, VanRoutes } from "./VanRoutes.js";
 import type { ShiftView } from "../api/handler.js";
 import type { useShift } from "./useShift.js";
@@ -33,6 +35,7 @@ export function Rush({
   session: ReturnType<typeof useShift>;
 }) {
   const [sizes, setSizes] = useState(initial);
+  const [savedSizes, saveSizes] = useState<number[]>();
   const { now, submit } = session;
   const last = shift.activity.findLast((e) => e.action === "dispatch");
   const active = hasActiveVans(shift, now);
@@ -44,7 +47,7 @@ export function Rush({
   const teams = shift.holds.filter(
     (h) => (h.team === "A" || h.team === "B") && ["held", "arrived"].includes(statusAt(h, now)),
   );
-  const example = sizes.length === 4 && sizes.every((n) => n === 3);
+  const example = savedSizes !== undefined;
   const complete = plan.people === total;
   const waiting = total - plan.people;
   const counts = sites.filter((s) => s.reason !== "verify").map((s) => s.free);
@@ -64,11 +67,7 @@ export function Rush({
   const step = active ? 2 : complete ? 1 : 0;
   const missed = result.nearestDestinations.findIndex((id, i) => !id && plan.destinations[i]);
   const selected = picked ?? (missed < 0 ? 0 : missed);
-  const vans = shift.holds.filter((h) => h.team.startsWith("Van "));
-  const countPeople = (status: "held" | "arrived") =>
-    vans.reduce((n, h) => n + (statusAt(h, now) === status ? h.people : 0), 0);
-  const incoming = countPeople("held");
-  const arrived = countPeople("arrived");
+  const { incoming, arrived, unheld } = dispatchCounts(shift, last?.people ?? 0, now);
 
   return (
     <section className="rush" aria-label="Winter rush">
@@ -86,31 +85,33 @@ export function Rush({
           ))}
         </ol>
         {last && (
-          <a
-            className="button"
-            href={"/api/shifts/" + shift.id + "/dispatch/" + last.version}
-            download={"dispatch-v" + last.version + ".json"}
-          >
-            <Download />
-            Dispatch record · v{last.version}
-          </a>
+          <DispatchRecord key={last.version} shift={shift} dispatch={last} now={now} />
         )}
       </div>
       {active ? (
-        <div className="rush-next ready" role="status">
+        <div className={unheld ? "rush-next" : "rush-next ready"} role="status">
           <div>
             <h2>
               {incoming} {incoming === 1 ? "person" : "people"} on the way · {arrived} checked in
+              {unheld > 0 && " · " + unheld + " without a hold"}
             </h2>
             <p>
-              {incoming
-                ? "Each group has a 15-minute hold. When a van arrives, match its reference and check everyone in together."
-                : "Open the dispatch record to see the original plan, or start a new shift to try again."}
+              {unheld
+                ? "Open the dispatch record to see which holds expired or were released. Recheck availability before sending those groups."
+                : incoming
+                  ? "Each group has a 15-minute hold. When a van arrives, check everyone in together."
+                  : "All groups checked in. Open the dispatch record to review their assignments."}
             </p>
           </div>
         </div>
       ) : (
         <>
+          {last && (
+            <p className="notice" role="status">
+              All holds from the last dispatch expired or were released. Review the groups
+              and shelter counts before reserving again.
+            </p>
+          )}
           <div className="rush-head demand">
             <div>
               <h2>{total} people need shelter tonight</h2>
@@ -124,7 +125,8 @@ export function Rush({
                 type="button"
                 className="queue-example"
                 onClick={() => {
-                  setSizes(example ? initial : [3, 3, 3, 3]);
+                  saveSizes(example ? undefined : sizes);
+                  setSizes(savedSizes ?? [3, 3, 3, 3]);
                   select(example ? undefined : 3);
                 }}
               >
@@ -199,7 +201,8 @@ export function Rush({
                   {sites.find((s) => s.id === h.shelterId)?.name}.{" "}
                 </span>
               ))}
-              These beds are already excluded.
+              These beds are excluded.
+              {!complete && " Choose New shift to try the vans without team bookings."}
             </p>
           )}
           <div className="rush-status" role="status">
@@ -265,7 +268,9 @@ export function Rush({
                 <>
                   <div>
                     <h3>
-                      {plan.people > inOrder ? "Why these routes?" : "How we chose the shelters"}
+                      {plan.people > inOrder
+                        ? `Planning together fits ${total - inOrder} more ${total - inOrder === 1 ? "person" : "people"}`
+                        : "How we chose the shelters"}
                     </h3>
                     <RouteReason result={result} sizes={sizes} />
                   </div>

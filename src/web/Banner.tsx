@@ -82,7 +82,7 @@ export function Banner({
             <p>{document.documentElement.dataset.mode}</p>
             {trace && (
               <p>
-                Last command · {trace.outcome} · version {trace.version}
+                Last command · {trace.outcome}
                 <br />
                 Request ID <code>{trace.id}</code>
               </p>

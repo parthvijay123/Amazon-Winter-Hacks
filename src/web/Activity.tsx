@@ -9,17 +9,20 @@ function describe(event: Event) {
   }
   if (event.action === "dispatch")
     return "Reserved " + event.people + " places for " + event.vans + " vans";
-  const verb = { hold: "held", release: "released", arrive: "checked in" }[event.action];
-  return (
-    (event.team.startsWith("Van ") ? event.team : "Team " + event.team) + " " + verb + " " + event.people
-  );
+  const group = event.team.startsWith("Van ") ? event.team : "Team " + event.team;
+  const count = event.people;
+  if (event.action === "arrive") {
+    return group + " checked in " + count + (count === 1 ? " person" : " people");
+  }
+  const verb = event.action === "hold" ? " held " : " released ";
+  return group + verb + count + (count === 1 ? " bed" : " beds");
 }
 
 export function Activity({ shift, expanded }: { shift: ShiftView; expanded: boolean }) {
   if (!shift.activity?.length) return null;
   return (
     <details className="activity" open={expanded}>
-      <summary>Shift activity · {shift.activity.length}</summary>
+      <summary>Shift activity</summary>
       <ol>
         {shift.activity.toReversed().map((event) => (
           <li key={event.version}>
@@ -34,7 +37,6 @@ export function Activity({ shift, expanded }: { shift: ShiftView; expanded: bool
               </strong>{" "}
               · {describe(event)}
             </span>
-            <span className="meta">v{event.version}</span>
           </li>
         ))}
       </ol>

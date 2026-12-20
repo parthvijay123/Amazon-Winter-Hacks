@@ -47,7 +47,7 @@ export function Capacity({ session, sites }: { session: Session; sites: Sites })
                   </span>
                 )}
               </th>
-              <td>{s.free}</td>
+              <td>{s.reason === "verify" ? "Unknown" : s.free}</td>
               <td>{s.held}</td>
               <td>{s.arrived}</td>
             </tr>

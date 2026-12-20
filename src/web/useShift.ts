@@ -13,18 +13,34 @@ interface ResponseBody {
 }
 
 const query = new URLSearchParams(location.search);
-const requestedRole = query.get("role");
+const requestedRole = location.hash === "#winter-rush" ? "desk" : query.get("role");
 const initialRole = requestedRole === "desk" || requestedRole === "B" ? requestedRole : "A";
 
 export function shiftLink(id: string, role: Role) {
   return "/?shift=" + encodeURIComponent(id) + "&role=" + role;
 }
 
-function pendingKey(id: string) {
-  return "pending:" + id;
+// Storage may be disabled. The in-memory request still supports a retry in this tab.
+function readPending(id: string | null): Submission | null {
+  if (!id) return null;
+  try {
+    const saved = sessionStorage.getItem("pending:" + id);
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
 }
 
-export type CommandTrace = { id: string; outcome: string; version: number };
+function savePending(id: string, command: Submission | null) {
+  try {
+    if (command) sessionStorage.setItem("pending:" + id, JSON.stringify(command));
+    else sessionStorage.removeItem("pending:" + id);
+  } catch {
+    // Reload recovery is unavailable in this browser.
+  }
+}
+
+export type CommandTrace = { id: string; outcome: string };
 
 export function useShift(onTrace: (trace: CommandTrace | undefined) => void) {
   const [role, setRole] = useState<Role>(initialRole);
@@ -34,9 +50,7 @@ export function useShift(onTrace: (trace: CommandTrace | undefined) => void) {
   const [attemptedSite, setAttemptedSite] = useState<string>();
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now);
-  const [pending, setPending] = useState<Submission | null>(() =>
-    JSON.parse(sessionStorage.getItem(pendingKey(query.get("shift") ?? "")) ?? "null"),
-  );
+  const [pending, setPending] = useState(() => readPending(query.get("shift")));
   const offset = useRef(0);
   const running = useRef(false);
 
@@ -50,7 +64,7 @@ export function useShift(onTrace: (trace: CommandTrace | undefined) => void) {
     try {
       if (id && command) {
         setPending(command);
-        sessionStorage.setItem(pendingKey(id), JSON.stringify(command));
+        savePending(id, command);
       }
       const response = await fetch(path + (command ? "/commands" : ""), {
         method: command || !id ? "POST" : "GET",
@@ -62,8 +76,12 @@ export function useShift(onTrace: (trace: CommandTrace | undefined) => void) {
       const result: ResponseBody = await response.json();
       if (!result.shift && !result.error) throw new Error("Invalid response");
       if (id && (command || response.status === 404)) {
-        sessionStorage.removeItem(pendingKey(id));
+        savePending(id, null);
         setPending(null);
+      }
+      if (result.error === "unknown_shift") {
+        setShift(undefined);
+        onTrace(undefined);
       }
       if (result.shift) {
         if (!id) onTrace(undefined);
@@ -71,7 +89,6 @@ export function useShift(onTrace: (trace: CommandTrace | undefined) => void) {
           onTrace({
             id: result.requestId,
             outcome: result.error ?? (result.replay ? "replay" : "accepted"),
-            version: result.shift.version,
           });
         }
         if (command?.action === "hold") {
@@ -96,6 +113,17 @@ export function useShift(onTrace: (trace: CommandTrace | undefined) => void) {
     const timer = setInterval(() => setNow(Date.now() + offset.current), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    // Back and Forward can cross shifts as well as tabs. Reopen the linked
+    // session, including any pending request, before accepting more actions.
+    const search = location.search;
+    function followHistory() {
+      if (location.search !== search) location.reload();
+    }
+    window.addEventListener("popstate", followHistory);
+    return () => window.removeEventListener("popstate", followHistory);
+  }, [shift?.id, role]);
 
   function select(next: Role) {
     if (!shift) return;

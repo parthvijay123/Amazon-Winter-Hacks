@@ -1,0 +1,36 @@
+.dispatch-record {
+  width: min(94%, 560px);
+  padding: clamp(16px, 4vw, 26px);
+}
+.dispatch-record h2 {
+  padding-block: 6px;
+}
+.dispatch-record ul {
+  padding: 0;
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.dispatch-record li,
+.dispatch-record footer,
+.dispatch-record a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.dispatch-record li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.dispatch-record footer,
+.dispatch-record b {
+  font-size: 13px;
+  color: var(--muted);
+}
+.dispatch-record b.arrived {
+  color: var(--green);
+}
+.dispatch-record b:is(.released, .expired) {
+  color: #945109;
+}
