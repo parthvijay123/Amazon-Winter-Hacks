@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Check, Download, PhoneCall, Plus, Minus, Pencil, BusFront } from "lucide-react";
-import { hasActiveVans, planRush } from "../domain/rush.js";
+import { hasActiveVans } from "../domain/rush.js";
 import { statusAt } from "../domain/shift.js";
 import { Distribution, RouteReason, VanRoutes } from "./VanRoutes.js";
 import type { ShiftView } from "../api/handler.js";
 import type { useShift } from "./useShift.js";
+import { reviewRush } from "../domain/recovery.js";
+import { RecoveryAdvice } from "./Recovery.js";
 import "./rush.css";
 
 const initial = [4, 3, 2, 3];
@@ -37,11 +39,12 @@ export function Rush({
   const [editing, setEditing] = useState(false);
   const [picked, select] = useState<number>();
 
-  const result = planRush(shift, sizes, now);
-  const { plan, sites, total, inOrder, largestFirst, call } = result;
+  const result = reviewRush(shift, sizes, now);
+  const { plan, sites, total, inOrder, largestFirst, call, recovery } = result;
   const teams = shift.holds.filter(
     (h) => (h.team === "A" || h.team === "B") && ["held", "arrived"].includes(statusAt(h, now)),
   );
+  const example = sizes.length === 4 && sizes.every((n) => n === 3);
   const complete = plan.people === total;
   const waiting = total - plan.people;
   const counts = sites.filter((s) => s.reason !== "verify").map((s) => s.free);
@@ -117,6 +120,16 @@ export function Rush({
               </p>
             </div>
             <div className="actions">
+              <button
+                type="button"
+                className="queue-example"
+                onClick={() => {
+                  setSizes(example ? initial : [3, 3, 3, 3]);
+                  select(example ? undefined : 3);
+                }}
+              >
+                {example ? "Restore original groups" : "Try four groups of 3"}
+              </button>
               <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)}>
                 {editing ? <Check /> : <Pencil />} {editing ? "Done" : "Edit groups"}
               </button>
@@ -211,7 +224,7 @@ export function Rush({
           <div className="rush-overview">
             <Distribution result={result} sizes={sizes} />
             <div className={complete ? "rush-next ready" : "rush-next"}>
-              {site && call ? (
+              {site && call && (call.gain === waiting || !recovery?.recheck) ? (
                 <>
                   <div>
                     <h3>Why call {site.name}?</h3>
@@ -273,7 +286,7 @@ export function Rush({
                   <small>Reserve these beds for 15 minutes, then check in each van.</small>
                 </>
               ) : (
-                <p>Each group needs one shelter. Review the counts below or edit the groups.</p>
+                recovery && <RecoveryAdvice recovery={recovery} />
               )}
             </div>
           </div>

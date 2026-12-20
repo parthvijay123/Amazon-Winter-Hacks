@@ -28,7 +28,7 @@ function better(a: Plan, b: Plan) {
 }
 
 // Each suffix depends only on the seats remaining, regardless of how we got here.
-function assignGroups(sizes: number[], sites: Site[]) {
+export function assignGroups(sizes: number[], sites: Site[]) {
   const memo = new Map<string, Plan>();
   function visit(index: number, free: number[]): Plan {
     const size = sizes[index];
