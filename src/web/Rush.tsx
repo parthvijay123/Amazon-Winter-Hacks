@@ -6,7 +6,7 @@ import { Distribution, RouteReason, VanRoutes } from "./VanRoutes.js";
 import type { ShiftView } from "../api/handler.js";
 import type { useShift } from "./useShift.js";
 import { reviewRush } from "../domain/recovery.js";
-import { RecoveryAdvice } from "./Recovery.js";
+import { RecoveryAdvice, SplitBedExample } from "./Recovery.js";
 import "./rush.css";
 
 const initial = [4, 3, 2, 3];
@@ -294,6 +294,7 @@ export function Rush({
             <summary>Compare routes van by van</summary>
             <VanRoutes result={result} sizes={sizes} selected={selected} select={select} />
           </details>
+          <SplitBedExample />
           <details className="rush-math">
             <summary>How is this calculated?</summary>
             <p>

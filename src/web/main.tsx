@@ -184,6 +184,7 @@ function Simulation({
   const ticket = previous && (status === "held" || status === "arrived") ? previous : undefined;
   const other = role === "A" ? "B" : "A";
   const matches = sites.filter((s) => !s.reason).length;
+  const verified = sites.reduce((sum, site) => sum + (site.reason === "verify" ? 0 : site.free), 0);
   const includesStale = sites.some((s) => s.reason === "verify" && s.openingPlaces >= count);
   return (
     <main>
@@ -291,14 +292,19 @@ function Simulation({
                     </fieldset>
                   </div>
                   <p role="status">
-                    Choose a shelter below.{" "}
                     {matches
-                      ? matches +
+                      ? "Choose a shelter below. " +
+                        matches +
                         (matches === 1 ? " shelter fits" : " shelters fit") +
                         " the whole group."
-                      : includesStale
-                        ? "No verified match. Ask the desk to verify a count."
-                        : "No verified match for this group size."}
+                      : verified >= count
+                        ? verified +
+                          " free beds across shelters, but no shelter has room for all " +
+                          count +
+                          ". Keep the group together and ask the desk to recheck."
+                        : includesStale
+                          ? "No verified match. Ask the desk to verify a count."
+                          : "No verified match for this group size."}
                   </p>
                 </div>
               )}

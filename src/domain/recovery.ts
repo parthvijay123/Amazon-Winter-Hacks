@@ -1,5 +1,5 @@
 import { assignGroups, planRush } from "./rush.js";
-import type { Shift } from "./shift.js";
+import { startShift, type Shift } from "./shift.js";
 
 type Rush = ReturnType<typeof planRush>;
 
@@ -60,3 +60,19 @@ export function reviewRush(shift: Shift, sizes: number[], now: number) {
 }
 
 export type Recovery = NonNullable<ReturnType<typeof diagnose>>;
+
+// A read-only comparison using the usual four vans after all reports are verified.
+// The first proposal sends Vans 2–4 out before considering the largest group.
+export function splitBedExample() {
+  const shift = startShift("example", 0);
+  const verified = { ...shift, shelters: shift.shelters.map((s) => ({ ...s, reportedAt: 0 })) };
+  const sizes = [4, 3, 2, 3];
+  const { sites, plan } = planRush(verified, sizes, 0);
+  const proposed = [null, "fatehpuri", "yamuna", "motia"];
+  const remaining = sites.map((site) => {
+    const used = proposed.reduce((sum, id, i) => sum + (id === site.id ? sizes[i]! : 0), 0);
+    return { ...site, free: site.free - used };
+  });
+  const waiting = assignGroups([sizes[0]!], remaining);
+  return { sizes, proposed, remaining, waiting, plan };
+}
