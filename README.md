@@ -2,7 +2,9 @@
 
 **Four vans, twelve people, twelve beds. Why is one group still waiting?**
 
-RaatSetu simulates winter shelter dispatch in Delhi. It helps outreach teams keep groups together and avoid double bookings. The local backend uses **AWS SAM, Lambda and DynamoDB Local**.
+RaatSetu lets Delhi outreach teams practise finding beds for whole groups on a cold night. The night desk checks old shelter reports before sending vans and uses **AWS SAM, Lambda and DynamoDB Local** to prevent double bookings.
+
+Why check first? On 18 December, **147 of 383 listings** in [Delhi’s night report](docs/delhi-data.md) had no occupancy figure. The historical view shows those gaps. The simulation uses separate, fictional bed counts.
 
 [Quick start](#quick-start) · [AWS workflow](#aws-workflow) · [Project structure](#project-structure)
 
@@ -21,7 +23,7 @@ On a fresh shift, only seven beds have recent counts. A simulated call to Fatehp
 
 Nearest-first leaves **1 + 2 beds** at different shelters. Van 4 needs all three in one place. Sending Van 1 to Yamuna Bazar lets Fatehpuri take the groups of three and two together.
 
-The [planner](src/domain/rush.ts) uses dynamic programming to fit the most people, then the most groups, then minimize total travel time. Across [625 synthetic four-van queues](tests/rush.test.ts) with these bed counts, it placed every group in **342** cases, compared with **330** for largest-first and **229** for nearest-first.
+The [planner](src/domain/rush.ts) uses dynamic programming to fit the most people, then the most groups, then minimize total travel time. We [tested 625 synthetic queues](tests/rush.test.ts) against all 256 assignments per queue. In the 85 cases with exactly 12 people for 12 beds, **72 could fit everyone**. The planner found all 72, largest-first found 60 and nearest-first found 26. The other 13 would require splitting a group.
 
 ## AWS workflow
 
@@ -59,7 +61,7 @@ npm ci
 npm run preview
 ```
 
-Open [RaatSetu](http://127.0.0.1:4173/), choose **Plan winter rush** → **Simulate call · confirm 5**, then compare both plans for **Van 4**. Use **Edit groups** to try a different queue.
+Open [RaatSetu](http://127.0.0.1:4173/), choose **Plan winter rush** → **Simulate call · confirm 5**, then compare both plans for **Van 4**. Try **four groups of 3** to see why even 12 beds can fall short.
 
 ### Run with AWS SAM
 

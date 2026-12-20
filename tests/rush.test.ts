@@ -64,6 +64,8 @@ test("prioritize the report with the highest marginal gain, even at a farther si
 // Independent oracle: enumerate every four-digit base-4 assignment (0 = unplaced).
 test("exact planner matches exhaustive search for all 625 four-van queues", () => {
   const fits = { inOrder: 0, largestFirst: 0, exact: 0 };
+  const fullDemand = { queues: 0, inOrder: 0, largestFirst: 0, exact: 0 };
+  const capacity = fresh.shelters.reduce((sum, site) => sum + site.openingPlaces, 0);
   for (let q = 0; q < 625; q++) {
     const queue = Array.from({ length: 4 }, (_, i) => 1 + (Math.floor(q / 5 ** i) % 5));
     const { plan, total, inOrder, largestFirst } = planRush(fresh, queue, now);
@@ -96,11 +98,15 @@ test("exact planner matches exhaustive search for all 625 four-van queues", () =
     const placed = [...grouped].flatMap(([id, vans]) => id === null ? [] : vans);
     assert.equal(placed.reduce((sum, van) => sum + van.people, 0), plan.people);
     assert.equal(new Set(placed.map(group => group.van)).size, plan.groups);
-    if (inOrder === total) fits.inOrder++;
-    if (largestFirst === total) fits.largestFirst++;
-    if (plan.people === total) fits.exact++;
+    if (total === capacity) fullDemand.queues++;
+    for (const sample of total === capacity ? [fits, fullDemand] : [fits]) {
+      if (inOrder === total) sample.inOrder++;
+      if (largestFirst === total) sample.largestFirst++;
+      if (plan.people === total) sample.exact++;
+    }
   }
-  console.log("Complete placements across 625 synthetic queues", fits);
+  assert.deepEqual(fits, { inOrder: 229, largestFirst: 330, exact: 342 });
+  assert.deepEqual(fullDemand, { queues: 85, inOrder: 26, largestFirst: 60, exact: 72 });
 });
 
 test("desk approval is bound to the precise snapshot, route and report freshness", async () => {
