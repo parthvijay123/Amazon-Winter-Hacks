@@ -1,10 +1,52 @@
 # RaatSetu
 
-**Two outreach teams see the last three beds at Motia Khan. Both have a group of three. Who can leave for the shelter?**
+**Four vans, twelve people, twelve beds. Why is one group still waiting?**
 
-RaatSetu simulates winter shelter dispatch in Delhi. Teams compare nearby shelters and reserve beds for an entire group. The desk checks people in and updates old reports. **AWS SAM, Lambda and DynamoDB Local** let you try the same booking from two tabs without double-booking a bed.
+RaatSetu simulates winter shelter dispatch in Delhi. It helps outreach teams keep groups together and avoid double bookings. The local backend uses **AWS SAM, Lambda and DynamoDB Local**.
 
 [Quick start](#quick-start) · [AWS workflow](#aws-workflow) · [Project structure](#project-structure)
+
+## Winter rush
+
+Team A and Team B each help one group. The dispatcher plans for four more groups at Naya Bazaar using the beds left after both teams’ holds. Each van carries one group, in order of arrival **4, 3, 2 and 3**.
+
+On a fresh shift, only seven beds have recent counts. A simulated call to Fatehpuri confirms five more.
+
+| Shelter | Verified beds after the call | Nearest first | Plan together |
+| --- | ---: | --- | --- |
+| Fatehpuri | 5 | 4 people · 1 spare | 3 + 2 people |
+| Motia Khan | 3 | 3 people | 3 people |
+| Yamuna Bazar | 4 | 2 people · 2 spare | 4 people |
+| **People placed** | **12 beds** | **9 of 12** | **12 of 12** |
+
+Nearest-first leaves **1 + 2 beds** at different shelters. Van 4 needs all three in one place. Sending Van 1 to Yamuna Bazar lets Fatehpuri take the groups of three and two together.
+
+The [planner](src/domain/rush.ts) uses dynamic programming to fit the most people, then the most groups, then minimize total travel time. Across [625 synthetic four-van queues](tests/rush.test.ts) with these bed counts, it placed every group in **342** cases, compared with **330** for largest-first and **229** for nearest-first.
+
+## AWS workflow
+
+**AWS SAM CLI** runs the HTTP API and Node.js Lambda handler locally. At approval, Lambda reads the latest shift from **DynamoDB Local** and reruns the planner. Even an unchanged report expires after 15 minutes.
+
+```mermaid
+flowchart TD
+    desk("Dispatcher approves the plan") --> api("AWS SAM local HTTP API")
+    api --> fn("Lambda recalculates assignments")
+    fn --> valid("Is the approved plan still valid?")
+    valid -->|No| reject("HTTP 409 · No new holds")
+    valid -->|Yes| tx("DynamoDB Local transaction")
+    tx --> shift("Save all 15-minute holds")
+    tx --> record("Create the dispatch record")
+    shift --> done("Confirm all groups after commit")
+    record --> done
+    classDef step fill:#062b4c,stroke:#295478,color:#cfebff,rx:12,ry:12
+    classDef decision fill:#061b2b,stroke:#5495bd,color:#cfebff,stroke-dasharray:4 3,rx:12,ry:12
+    class desk,api,fn,tx,shift,record,done,reject step
+    class valid decision
+```
+
+The [transaction](src/store/dynamo.ts) checks the shift version and saves both items together. If two desks approve competing plans, only one can win. Retrying the same request returns its original reservation references.
+
+In [10 simulated races](scripts/race.ts) between two desks, each run saved exactly one four-van plan and one matching dispatch record. [Replay the conflict](docs/walkthrough.md) · [Architecture and tradeoffs](docs/architecture.md)
 
 ## Quick start
 
@@ -17,63 +59,29 @@ npm ci
 npm run preview
 ```
 
-Open [RaatSetu](http://127.0.0.1:4173/). The preview keeps shifts in memory until you stop the server.
-
-### Try the same three beds from two tabs
-
-1. In **Team A**, select **Open Team B**. Leave both groups at three people.
-2. Return to Team A and choose **Hold 3** at Motia Khan. In Team B, try the same hold without refreshing.
-3. Team B sees that Motia Khan is full. Choose **Hold 3** at Yamuna Bazar, which has four beds.
-4. Switch to **Desk** and select **Check in 3** for Team A. Motia Khan now shows three arrivals and zero free beds. Check-in uses the original reservation.
-
-Fatehpuri is closer, but its report is over 15 minutes old. The desk can confirm a new count after a simulated call.
-
-## AWS workflow
-
-The local SAM API invokes a Node.js Lambda handler. It checks the latest shift before each hold. A conditional write in DynamoDB Local prevents two teams from claiming the same beds.
-
-```mermaid
-flowchart TD
-    team("Team requests a hold") --> api("AWS SAM local HTTP API")
-    api --> fn("Lambda reads the latest shift")
-    fn --> fit("Fresh report and room for everyone?")
-    fit -->|No| other("Show alternatives")
-    fit -->|Yes| db("DynamoDB Local checks the shift version")
-    db -->|Unchanged| save("Save the hold and request receipt together")
-    db -->|Changed| review("Read again and recheck capacity")
-    save --> ref("Return a 15-minute hold reference")
-    classDef step fill:#062b4c,stroke:#295478,color:#cfebff,rx:12,ry:12
-    classDef decision fill:#061b2b,stroke:#5495bd,color:#cfebff,stroke-dasharray:4 3,rx:12,ry:12
-    class team,api,fn,other,save,review,ref step
-    class fit,db decision
-```
-
-If a response gets lost, repeating the same request returns its original reference. After two competing writes block a hold, the team must review the latest counts. [See the concurrency tests](tests/commands.test.ts).
+Open [RaatSetu](http://127.0.0.1:4173/), choose **Plan winter rush** → **Simulate call · confirm 5**, then compare both plans for **Van 4**. Use **Edit groups** to try a different queue.
 
 ### Run with AWS SAM
 
-After `npm ci`, use the AWS SAM CLI and Docker with Compose and ARM64 support. Everything runs locally without an AWS account.
+After `npm ci`, use [AWS SAM CLI and Docker Compose](docs/architecture.md#run-with-aws-sam) with ARM64 support. No AWS account is required.
 
 | Terminal | Run from the repository root |
 | --- | --- |
 | 1 | `docker compose up -d` then `npm run api` |
-| 2 | Once SAM listens on port 3000, run `npm run web` |
+| 2 | Once SAM is listening on port 3000, run `npm run web` |
 
-Open the [local SAM dashboard](http://127.0.0.1:5173/). Place a hold, then match the request ID under **? → Run details** to the Lambda log in terminal 1.
+Open the [local SAM dashboard](http://127.0.0.1:5173/) and repeat the example. Select **Hold all 12 places**, then match the request ID in **? → Run details** with the Lambda log in terminal 1.
 
 ## Project structure
 
-| Path | Responsibility |
+| Path | What it contains |
 | --- | --- |
-| [src/web/](src/web/) | React dashboard, Delhi map and occupancy explorer |
-| [src/domain/](src/domain/) | Shelter ranking, group planning, holds and expiry |
-| [src/api/handler.ts](src/api/handler.ts) | Lambda routes, validation and request logs |
+| [src/web/](src/web/) | React dashboard, Delhi map and van comparison |
+| [src/domain/](src/domain/) | Group assignment, report expiry and reservation rules |
+| [src/api/handler.ts](src/api/handler.ts) | Lambda routes, request validation and logs |
 | [src/store/](src/store/) | DynamoDB Local and in-memory storage |
-| [template.yaml](template.yaml) · [compose.yaml](compose.yaml) | SAM API, Lambda function and local database |
-| [scripts/](scripts/) · [tests/](tests/) | Build, data imports and automated tests |
+| [template.yaml](template.yaml) · [compose.yaml](compose.yaml) | SAM function, API routes and local database |
+| [scripts/](scripts/) · [tests/](tests/) | Build, data import, concurrency checks and planner tests |
+| [docs/](docs/) | Architecture, walkthrough and data sources |
 
-## Delhi data
-
-**Historical data** covers 383 shelter listings for 12–18 December 2026. Select a night and group size to compare reported occupancy with listed capacity. These figures cannot confirm current availability.
-
-Shelter locations and reports come from the [Delhi Urban Shelter Improvement Board](https://www.delhishelterboard.in/occupancy-report/). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Travel times, calls, free beds and holds in the simulation are fictional.
+**Delhi data.** The [historical view](docs/delhi-data.md) covers 383 shelter listings from 12–18 December 2026. Locations and occupancy reports come from the Delhi Urban Shelter Improvement Board. Calls, travel times, available beds and reservations are simulated.
