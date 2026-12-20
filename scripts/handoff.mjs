@@ -1,14 +1,21 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
-const base = "http://127.0.0.1:5173/api/shifts";
-async function request(path, input, expected = 200) {
-  const response = await fetch(base + path, {
+async function throughHttp(path, input) {
+  return fetch("http://127.0.0.1:5173/api/shifts" + path, {
     method: input ? "POST" : "GET",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(path.endsWith("/commands") ? 30_000 : 125_000),
   });
+}
+
+const send = process.argv.includes("--sam-events")
+  ? (await import("./sam-events.mjs")).invoke
+  : throughHttp;
+
+async function request(path, input, expected = 200) {
+  const response = await send(path, input);
   if (!response.headers.get("content-type")?.includes("application/json")) {
     throw new Error("Expected a JSON response (HTTP " + response.status + "). Check the API terminal.");
   }
@@ -129,7 +136,7 @@ const held = await request(route, batch);
 assert.equal(held.shift.holds.length, 4);
 assert.equal((await request(route, batch)).replay, true);
 async function readRecord() {
-  const response = await fetch(base + rush + "/dispatch/2");
+  const response = await send(rush + "/dispatch/2");
   assert.equal(response.status, 200);
   return response.json();
 }

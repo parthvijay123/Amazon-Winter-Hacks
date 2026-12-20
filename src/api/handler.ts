@@ -13,6 +13,18 @@ interface Event {
 
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
+// HTTP API v2 may encode the request body. Apply the same byte budget either way.
+function commandBody({ body, isBase64Encoded }: Event) {
+  const limit = 2048;
+  if (typeof body !== "string" || !body) return;
+  if (!isBase64Encoded) return Buffer.byteLength(body) <= limit ? body : undefined;
+  if (body.length > 4 * Math.ceil(limit / 3)) return;
+  const bytes = Buffer.from(body, "base64");
+  // Buffer.from tolerates stray characters and missing padding.
+  if (bytes.length > limit || bytes.toString("base64") !== body) return;
+  return bytes.toString("utf8");
+}
+
 export function parseCommand(body: string): Command | undefined {
   let data: unknown;
   try {
@@ -150,10 +162,9 @@ export function createHandler(shifts: Repository) {
         return shift ? reply(200, { shift: snapshot(shift) }) : reply(404, { error: "unknown_shift" });
       }
       if (method !== "POST" || !route?.[2]) return reply(405, { error: "wrong_method" });
-      if (event.isBase64Encoded || !event.body || event.body.length > 2048) {
-        return reply(400, { error: "invalid_body" });
-      }
-      const command = parseCommand(event.body);
+      const body = commandBody(event);
+      if (!body) return reply(400, { error: "invalid_body" });
+      const command = parseCommand(body);
       if (!command) return reply(400, { error: "invalid_command" });
       const result = await execute(shifts, id, command);
       console.info(

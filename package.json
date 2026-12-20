@@ -11,6 +11,7 @@
     "start": "npm run build && node dist/scripts/serve.js",
     "api": "npm run build && sam build && sam local start-api --docker-network raatsetu --port 3000",
     "web": "node dist/scripts/serve.js --sam",
+    "rehearse": "npm run build && sam build && node scripts/handoff.mjs --sam-events",
     "handoff": "node scripts/handoff.mjs",
     "preview": "npm run build && node dist/scripts/serve.js --preview"
   },

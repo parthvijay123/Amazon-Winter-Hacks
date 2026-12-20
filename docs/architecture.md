@@ -14,6 +14,12 @@ npm run api
 
 Once SAM is listening on port 3000, run `npm run web` in a second terminal and open [the dashboard](http://127.0.0.1:5173/). After a dispatch, match the request ID under **? → Run details** to the Lambda log in the first terminal.
 
+### Rehearse the handoff
+
+With DynamoDB Local running, `npm run rehearse` builds the Lambda package and uses the [SAM event generator](../scripts/sam-events.mjs) to replay a conflict, retry and check-in. Node invokes the built handler directly. This works without a running SAM API or web server.
+
+To exercise the HTTP path through the Lambda container, start the two servers above and run `npm run handoff` in a third terminal. Both checks create their own simulation shifts. `npm run race` tests competing writers directly against DynamoDB Local.
+
 ## What happens when the desk approves a convoy?
 
 A preview can be out of date by the time the operator clicks. The browser sends the ordered group sizes, approved destinations, expected shift version and a unique request ID. Authority over capacity and time stays with the server.

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
-import { handler, parseCommand } from "../src/api/handler.js";
+import { MemoryStore } from "../src/store/memory.js";
+import { createHandler, handler, parseCommand } from "../src/api/handler.js";
 
 const hold = {
   role: "A",
@@ -82,5 +83,41 @@ test("dispatch requires desk approval and a bounded destination list", () => {
     { sizes: Array(7).fill(1), destinations: Array(7).fill("motia") },
   ]) {
     assert.equal(parseCommand(JSON.stringify({ ...cmd, ...change })), undefined);
+  }
+});
+
+test("a SAM-encoded hold and its plain JSON retry share one reservation", async () => {
+  const store = new MemoryStore();
+  const { id } = await store.create(randomUUID());
+  const handle = createHandler(store);
+  const event = {
+    rawPath: "/api/shifts/" + id + "/commands",
+    requestContext: { http: { method: "POST" } },
+  };
+  const body = JSON.stringify(hold);
+  const first = await handle({ ...event, isBase64Encoded: true, body: Buffer.from(body).toString("base64") });
+  assert.equal(first.statusCode, 200);
+  const retry = JSON.parse((await handle({ ...event, body })).body);
+  assert.equal(retry.replay, true);
+  assert.equal(retry.holdId, JSON.parse(first.body).holdId);
+  assert.equal((await store.read(id))?.holds.length, 1);
+});
+
+test("malformed Base64 and payloads over 2048 bytes fail before storage", async () => {
+  const encoded = (value: string) => Buffer.from(value).toString("base64");
+  const tooLarge = JSON.stringify(hold).padEnd(2049);
+  for (const input of [
+    { body: encoded(JSON.stringify(hold)) + "!", isBase64Encoded: true },
+    { body: encoded(tooLarge), isBase64Encoded: true },
+    { body: tooLarge },
+    { body: "é".repeat(1025) },
+  ]) {
+    const result = await handler({
+      rawPath: "/api/shifts/" + randomUUID() + "/commands",
+      requestContext: { http: { method: "POST" } },
+      ...input,
+    });
+    assert.equal(result.statusCode, 400);
+    assert.equal(JSON.parse(result.body).error, "invalid_body");
   }
 });
